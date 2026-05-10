@@ -1,26 +1,6 @@
 services:
-  database:
-    image: mysql:8.0
-    container_name: learnhub-mysql
-    restart: unless-stopped
-    environment:
-      MYSQL_ROOT_PASSWORD: Hello_there123
-      MYSQL_DATABASE: learnhub
-      MYSQL_USER: learnhub
-      MYSQL_PASSWORD: LearnHub2024!
-    ports:
-      - "3307:3306"
-    volumes:
-      - learnhub_db_data:/var/lib/mysql
-      - ./db/learnhub_schema_fresh.sql:/docker-entrypoint-initdb.d/init.sql
-    networks:
-      - learnhub_network
-    healthcheck:
-      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "learnhub", "-pLearnHub2024!" ]
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
+  # ─── BACKEND API ────────────────────────────────────────────────────────────
   backend:
     build:
       context: ./learnhub-api
@@ -31,18 +11,22 @@ services:
     ports:
       - "5000:5000"
     environment:
-      DB_HOST: database
+      # Database is running on the host machine (not in Docker)
+      # "host-gateway" resolves to the Docker host's IP automatically
+      DB_HOST: host-gateway
+      DB_PORT: 3306
       DB_NAME: learnhub
       DB_USER: learnhub
       DB_PASS: LearnHub2024!
       JWT_SECRET: learnhub_secret_key_2024
       PORT: 5000
-    depends_on:
-      database:
-        condition: service_healthy
+    extra_hosts:
+      # Makes "host-gateway" resolve to the Docker host IP (works on Linux)
+      - "host-gateway:host-gateway"
     networks:
       - learnhub_network
 
+  # ─── FRONTEND ───────────────────────────────────────────────────────────────
   frontend:
     build:
       context: ./learnhub-frontend
@@ -53,15 +37,19 @@ services:
     ports:
       - "3001:3001"
     environment:
+      # NEXT_PUBLIC_API_URL is embedded at build time by Next.js.
+      # Since the browser talks to the API directly, this must be
+      # the address the USER's browser can reach — localhost:5000.
       NEXT_PUBLIC_API_URL: http://localhost:5000
+      NODE_ENV: production
+      PORT: 3001
+      HOSTNAME: "0.0.0.0"
     depends_on:
       - backend
     networks:
       - learnhub_network
 
+# ─── SHARED NETWORK ─────────────────────────────────────────────────────────
 networks:
   learnhub_network:
     driver: bridge
-
-volumes:
-  learnhub_db_data:
