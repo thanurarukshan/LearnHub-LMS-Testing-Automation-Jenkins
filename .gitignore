@@ -67,3 +67,8 @@ testing/TEST_EXECUTION_GUIDE.md
 testing/performance/JMETER_GUIDE.md
 
 Testing_Final_Submission_Doc.md
+# Ignore large downloaded tools
+testing/performance/apache-jmeter-5.6.3/
+
+# Ignore python virtual environments
+testing/automation/selenium/venv/
